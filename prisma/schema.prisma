@@ -1,0 +1,184 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model cart_items {
+  id             String          @id
+  cart_id        String
+  package_id     String?
+  product_id     String?
+  name           String
+  price          Float
+  quantity       Int             @default(1)
+  image_url      String?
+  carts          carts           @relation(fields: [cart_id], references: [id], onDelete: Cascade)
+  meals_packages meals_packages? @relation(fields: [package_id], references: [id])
+}
+
+model carts {
+  id         String       @id
+  user_id    String       @unique
+  created_at DateTime     @default(now())
+  updated_at DateTime
+  cart_items cart_items[]
+  users      users        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model meal_logs {
+  id               String   @id
+  profile_id       String
+  image_url        String?
+  food_name        String
+  detected_portion String?
+  calories         Float?
+  nutrients_json   Json?
+  notes            String?
+  date             DateTime @default(now())
+  created_at       DateTime @default(now())
+  updated_at       DateTime
+  profiles         profiles @relation(fields: [profile_id], references: [id], onDelete: Cascade)
+}
+
+model meal_plans {
+  id               String   @id
+  profile_id       String
+  week_number      Int
+  budget           Float?
+  ingredients_json Json
+  is_active        Boolean  @default(true)
+  created_at       DateTime @default(now())
+  updated_at       DateTime
+  profiles         profiles @relation(fields: [profile_id], references: [id], onDelete: Cascade)
+}
+
+model meals_packages {
+  id                   String       @id
+  name                 String
+  description          String
+  price                Float
+  age_min_months       Int
+  age_max_months       Int
+  location             String
+  category             String
+  nutritional_benefits String[]
+  stock                Int          @default(100)
+  is_active            Boolean      @default(true)
+  created_at           DateTime     @default(now())
+  updated_at           DateTime
+  cart_items           cart_items[]
+}
+
+model measurements {
+  id         String   @id
+  profile_id String
+  weight     Float
+  height     Float
+  date       DateTime @default(now())
+  profiles   profiles @relation(fields: [profile_id], references: [id], onDelete: Cascade)
+}
+
+model profiles {
+  id           String         @id
+  user_id      String
+  type         ProfileType
+  name         String?
+  dob          DateTime?
+  gender       Gender?
+  weight       Float?
+  height       Float?
+  allergies    String[]
+  created_at   DateTime       @default(now())
+  updated_at   DateTime
+  meal_logs    meal_logs[]
+  meal_plans   meal_plans[]
+  measurements measurements[]
+  users        users          @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model shipments {
+  id             String         @id
+  transaction_id String
+  day            Int
+  date           DateTime
+  status         ShipmentStatus @default(PENDING)
+  notes          String?
+  created_at     DateTime       @default(now())
+  updated_at     DateTime
+  transactions   transactions   @relation(fields: [transaction_id], references: [id], onDelete: Cascade)
+}
+
+model transactions {
+  id         String            @id
+  user_id    String
+  amount     Float
+  currency   String            @default("IDR")
+  status     TransactionStatus @default(PENDING)
+  type       TransactionType
+  metadata   Json?
+  created_at DateTime          @default(now())
+  updated_at DateTime
+  shipments  shipments[]
+  users      users             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model users {
+  id            String         @id
+  username      String         @unique
+  email         String?        @unique
+  password      String
+  role          Role           @default(PARENT)
+  token_balance Int            @default(0)
+  created_at    DateTime       @default(now())
+  updated_at    DateTime
+  carts         carts?
+  profiles      profiles[]
+  transactions  transactions[]
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  username  String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum ProfileType {
+  CHILD
+}
+
+enum Role {
+  PARENT
+  GUARDIAN
+}
+
+enum ShipmentStatus {
+  PENDING
+  PROCESSED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+enum TransactionType {
+  TOKEN_PURCHASE
+  SUBSCRIPTION
+  MARKETPLACE_ORDER
+}
